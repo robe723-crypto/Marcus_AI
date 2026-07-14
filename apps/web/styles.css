@@ -1,0 +1,468 @@
+/* ── Base ─────────────────────────────────────────────────────────────── */
+body {
+  margin: 0;
+  font-family: Inter, 'Segoe UI', sans-serif;
+  background: #f9f7f2;
+  color: #1a1a1a;
+}
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 2rem;
+}
+
+.approval-page {
+  align-items: flex-start;
+}
+
+.panel {
+  width: min(760px, 100%);
+  background: #ffffff;
+  border: 1px solid #efe8dd;
+  border-radius: 24px;
+  padding: 2rem;
+  box-shadow: 0 10px 30px rgba(35, 24, 12, 0.08);
+}
+
+.approval-panel {
+  width: min(820px, 100%);
+}
+
+/* ── Character bar ───────────────────────────────────────────────────── */
+.character-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid #f0ebdf;
+}
+
+.character-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.character-avatar {
+  width: 44px;
+  height: 44px;
+  background: #1a1a1a;
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  flex-shrink: 0;
+}
+
+.character-name {
+  display: block;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.character-tagline {
+  display: block;
+  font-size: 0.75rem;
+  color: #8b6c4d;
+  letter-spacing: 0.05em;
+}
+
+/* ── Header ──────────────────────────────────────────────────────────── */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.studio-header {
+  margin-bottom: 1.5rem;
+}
+
+.header-links {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.eyebrow {
+  display: inline-block;
+  font-size: 0.7rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #8b6c4d;
+  margin-bottom: 0.25rem;
+}
+
+h1 {
+  margin: 0.2rem 0 0;
+  font-size: 1.6rem;
+}
+
+h2 {
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #6b5a43;
+  margin: 0 0 0.5rem;
+}
+
+/* ── Form ────────────────────────────────────────────────────────────── */
+.form {
+  display: grid;
+  gap: 0.8rem;
+}
+
+label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 0.9rem;
+  border-radius: 14px;
+  border: 1px solid #ddd3c2;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 0.95rem;
+  background: #fdfaf7;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: #1a1a1a;
+}
+
+/* ── Buttons ─────────────────────────────────────────────────────────── */
+.primary-btn {
+  background: #1a1a1a;
+  color: white;
+  border: none;
+  padding: 0.9rem 1.2rem;
+  border-radius: 14px;
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.primary-btn:hover {
+  background: #333;
+}
+
+.secondary-btn {
+  background: #f2ede6;
+  color: #1a1a1a;
+  border: none;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.secondary-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.ghost-btn {
+  background: none;
+  border: 1px solid #ddd3c2;
+  padding: 0.5rem 0.85rem;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: #6b5a43;
+}
+
+.tiny-btn {
+  border: none;
+  border-radius: 10px;
+  padding: 0.45rem 0.75rem;
+  cursor: pointer;
+  background: #1a1a1a;
+  color: white;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.reject-btn {
+  background: #f3e5df;
+  color: #7d4b38;
+}
+
+.save-btn {
+  margin-top: 0.8rem;
+}
+
+.link-btn {
+  color: #6b5a43;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+/* ── Status ──────────────────────────────────────────────────────────── */
+.status {
+  margin-top: 1rem;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  background: #f8f4ec;
+  font-size: 0.9rem;
+}
+
+.hidden {
+  display: none;
+}
+
+/* ── Image zone (draft studio) ───────────────────────────────────────── */
+.image-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 0 0.5rem;
+  border-top: 1px solid #f0ebdf;
+}
+
+.image-placeholder {
+  width: 100%;
+  max-width: 340px;
+  aspect-ratio: 4 / 5;
+  background: #f4efe8;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #b09a83;
+  font-size: 0.88rem;
+}
+
+.generated-image {
+  width: 100%;
+  max-width: 340px;
+  border-radius: 18px;
+  object-fit: cover;
+  aspect-ratio: 4 / 5;
+}
+
+.image-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.image-status-text {
+  font-size: 0.82rem;
+  color: #8b6c4d;
+}
+
+/* ── Draft image (approval / publish / calendar cards) ───────────────── */
+.draft-image {
+  width: 100%;
+  max-height: 280px;
+  object-fit: cover;
+  border-radius: 14px;
+  margin-bottom: 0.75rem;
+}
+
+.calendar-image {
+  max-height: 220px;
+}
+
+/* ── Results ─────────────────────────────────────────────────────────── */
+.results {
+  display: grid;
+  gap: 1.2rem;
+  margin-top: 1.5rem;
+}
+
+.results article {
+  border-top: 1px solid #f0ebdf;
+  padding-top: 1rem;
+}
+
+.content-block {
+  margin: 0;
+  line-height: 1.65;
+  font-size: 0.95rem;
+  color: #2a2a2a;
+  white-space: pre-wrap;
+}
+
+.hooks-list li {
+  margin-bottom: 0.4rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.results-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #f0ebdf;
+}
+
+.ai-badge {
+  display: inline-block;
+  background: #edf7f4;
+  color: #2f7d6e;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  letter-spacing: 0.03em;
+}
+
+/* ── Queue / approval ────────────────────────────────────────────────── */
+.queue-list {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+
+.draft-card {
+  border: 1px solid #eee4d7;
+  border-radius: 18px;
+  padding: 1rem;
+}
+
+.draft-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 0.5rem;
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.card-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.badge {
+  background: #f6efe8;
+  color: #5a4030;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.type-badge {
+  background: #eef2ff;
+  color: #3d4fa8;
+}
+
+.success-badge {
+  background: #edf7ed;
+  color: #2f7d32;
+}
+
+/* ── Review controls ─────────────────────────────────────────────────── */
+.review-controls {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.review-controls label {
+  font-size: 0.85rem;
+}
+
+.review-textarea {
+  min-height: 100px;
+  padding: 0.8rem;
+  border: 1px solid #e8e0d5;
+  border-radius: 12px;
+  resize: vertical;
+}
+
+.draft-content {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: #3a3a3a;
+}
+
+.hook-pill,
+.prompt-pill {
+  display: inline-block;
+  background: #f4efe8;
+  border-radius: 999px;
+  padding: 0.2rem 0.6rem;
+  margin: 0.2rem 0.2rem 0 0;
+  font-size: 0.83rem;
+}
+
+/* ── Schedule row ────────────────────────────────────────────────────── */
+.schedule-row {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.date-input {
+  padding: 0.75rem;
+  border-radius: 14px;
+  border: 1px solid #ddd3c2;
+}
+
+/* ── Calendar ────────────────────────────────────────────────────────── */
+.calendar-grid {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.calendar-card {
+  border: 1px solid #e8ecf4;
+  border-radius: 18px;
+  padding: 1rem;
+  background: #f8fbff;
+}
+
+.calendar-caption {
+  font-size: 0.9rem;
+  color: #3a3a3a;
+  line-height: 1.55;
+  margin: 0.5rem 0 0;
+}
+
+/* ── Empty state ─────────────────────────────────────────────────────── */
+.empty-state {
+  padding: 2.5rem;
+  text-align: center;
+  color: #6b7280;
+  line-height: 2;
+}
+
+.empty-state a {
+  color: #6b5a43;
+  font-weight: 600;
+}

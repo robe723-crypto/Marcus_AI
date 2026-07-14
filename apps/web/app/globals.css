@@ -1,0 +1,165 @@
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: linear-gradient(180deg, #fff8f3 0%, #ffffff 45%, #fff7ed 100%);
+  color: #111827;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.page-shell {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding: 48px 20px;
+}
+
+.dashboard-card {
+  width: min(760px, 100%);
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 24px;
+  padding: 30px;
+  box-shadow: 0 18px 60px rgba(15, 23, 42, 0.08);
+}
+
+.dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.eyebrow {
+  display: inline-block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.32em;
+  color: #f97316;
+}
+
+.dashboard-header h1 {
+  margin: 8px 0 0;
+  font-size: 2.2rem;
+}
+
+.primary-button,
+.submit-button {
+  border: none;
+  cursor: pointer;
+}
+
+.primary-button {
+  padding: 12px 18px;
+  background: #111827;
+  color: #fff;
+  border-radius: 14px;
+}
+
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 28px 0;
+}
+
+.stat-card {
+  background: #fff;
+  border: 1px solid #f3f4f6;
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.stat-card span {
+  display: block;
+  font-size: 0.72rem;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+
+.stat-card strong {
+  display: block;
+  font-size: 2rem;
+  margin-top: 8px;
+}
+
+.content-form {
+  display: grid;
+  gap: 16px;
+}
+
+.content-form label {
+  display: grid;
+  gap: 8px;
+}
+
+.content-form span {
+  font-weight: 600;
+}
+
+.content-form input,
+.content-form select {
+  width: 100%;
+  padding: 14px;
+  font: inherit;
+  border-radius: 14px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+}
+
+.submit-button {
+  padding: 16px;
+  background: #f97316;
+  color: #fff;
+  border-radius: 14px;
+  font-weight: 600;
+}
+
+.submit-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.result-panel {
+  margin-top: 28px;
+  display: grid;
+  gap: 20px;
+}
+
+.result-panel div {
+  background: #fff;
+  border: 1px solid #f3f4f6;
+  border-radius: 18px;
+  padding: 18px;
+}
+
+.result-panel h2 {
+  margin-top: 0;
+}
+
+.error-text {
+  margin-top: 16px;
+  color: #b91c1c;
+}
+
+@media (max-width: 640px) {
+  .dashboard-card {
+    padding: 20px;
+  }
+
+  .dashboard-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .stats-row {
+    grid-template-columns: 1fr;
+  }
+}
