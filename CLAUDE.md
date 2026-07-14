@@ -1,54 +1,70 @@
-# StylePilot AI — CLAUDE.md
+# Marcus AI — CLAUDE.md
 
 ## Project Overview
 
-**StylePilot AI** is a local MVP for an AI influencer content workflow. It lets a creator generate fashion/style content drafts, route them through a human approval queue, schedule approved posts, and view the schedule in a calendar.
+**Marcus AI** is a local MVP for an AI influencer content workflow built around a fictional dating/lifestyle persona named **Marcus** — a confident, sharp-dressed man in his early 30s with big city energy. The system generates social media content in Marcus's voice across five niche categories (style advice, pick-up lines, dinner conversation, red flags, and flirting), routes drafts through a human approval queue, schedules approved posts, and displays them in a content calendar.
 
-The name "StylePilot AI" comes from the mock backend persona used in generated scripts (`"Hey, it's StylePilot AI..."`). The project was bootstrapped in a GitHub Copilot session and extended with Claude Code.
+**GitHub:** [github.com/robe723-crypto/Marcus_AI](https://github.com/robe723-crypto/Marcus_AI)
+
+The project was bootstrapped in a GitHub Copilot session, then rebuilt and extended with Claude Code to pivot from generic fashion content to a focused dating/lifestyle AI influencer.
+
+---
+
+## Character Config
+
+Marcus's personality is defined at the top of [apps/api/app/main.py](apps/api/app/main.py) in the `CHARACTER` dict and `SYSTEM_PROMPT`. Edit these to change the persona — name, voice, niche, and image style — without touching any other code.
+
+```python
+CHARACTER = {
+    "name": "Marcus",
+    "tagline": "Style. Confidence. Presence.",
+    "description": "a confident, sharp-dressed man in his early 30s with big city energy",
+    "voice": "direct, warm, confident — real talk without being cocky or disrespectful",
+    "niche": "men's dating confidence, personal style, and social mastery",
+    "image_style": "fashion editorial photography, urban city setting, ...",
+}
+```
 
 ---
 
 ## Repository Structure
 
 ```
-something/                          ← monorepo root
-├── .env.example                    ← env vars template
+Marcus_AI/                              ← monorepo root
+├── .env.example                        ← env vars template (no real keys)
+├── .gitignore                          ← excludes .env, .venv, node_modules
 ├── .github/
-│   └── copilot-instructions.md     ← Copilot session checklist
-├── package.json                    ← pnpm workspace root
-├── pnpm-workspace.yaml
+│   └── copilot-instructions.md
+├── CLAUDE.md                           ← this file
 ├── README.md
+├── package.json                        ← pnpm workspace root
+├── pnpm-workspace.yaml
 └── apps/
-    ├── api/                        ← FastAPI backend (Python)
+    ├── api/                            ← FastAPI backend (Python)
     │   ├── pyproject.toml
     │   ├── requirements.txt
     │   └── app/
     │       ├── __init__.py
-    │       └── main.py             ← single-file API
-    └── web/                        ← Frontend (dual: Next.js scaffold + plain HTML)
-        ├── package.json            ← Next.js 14 app
-        ├── next.config.mjs
-        ├── tsconfig.json
-        ├── .eslintrc.json
-        ├── app/                    ← Next.js App Router (scaffold only)
+    │       └── main.py                 ← single-file API (persona + endpoints)
+    └── web/                            ← Frontend
+        ├── package.json                ← Next.js 14 (scaffold only)
+        ├── app/                        ← Next.js App Router (draft gen only)
         │   ├── layout.tsx
-        │   ├── page.tsx            ← draft studio, generation only
+        │   ├── page.tsx
         │   └── globals.css
-        ├── index.html              ← ✅ Draft studio (full workflow entry)
-        ├── script.js               ← JS for index.html
-        ├── approval.html           ← ✅ Approval queue
+        ├── index.html                  ← ✅ Draft studio (workflow entry)
+        ├── script.js
+        ├── approval.html               ← ✅ Approval queue
         ├── approval.js
-        ├── approval-dashboard.html ← lightweight redirect landing page
-        ├── publish.html            ← ✅ Publish / schedule dashboard
+        ├── approval-dashboard.html     ← redirect landing page
+        ├── publish.html                ← ✅ Publish / schedule dashboard
         ├── publish.js
-        ├── calendar.html           ← ✅ Calendar view of scheduled posts
+        ├── calendar.html               ← ✅ Content calendar
         ├── calendar.js
-        └── styles.css              ← shared styles for all HTML pages
+        └── styles.css                  ← shared styles
 ```
 
-> **Important:** Two frontends coexist in `apps/web/`.
-> - The **plain HTML files** (`index.html`, `approval.html`, `publish.html`, `calendar.html`) are the **fully working workflow UI** served via Python's `http.server`.
-> - The **Next.js app** (`app/page.tsx`) is a scaffold with a creator workspace UI that only supports draft generation — approval, scheduling, and calendar are not yet wired up there.
+> The **plain HTML files** are the fully working workflow UI. The **Next.js app** (`app/page.tsx`) is a scaffold — draft generation only, no approval/scheduling/calendar.
 
 ---
 
@@ -58,48 +74,62 @@ something/                          ← monorepo root
 |---|---|---|
 | Backend API | FastAPI 0.111 + Python 3.11 | `uvicorn` dev server |
 | Validation | Pydantic v2 | request/response models |
-| Frontend (working) | Plain HTML + vanilla JS | served via `python -m http.server` |
-| Frontend (scaffold) | Next.js 14, React 18, TypeScript | `app/page.tsx` only |
+| AI Content | Anthropic Claude (`claude-sonnet-4-6`) | falls back to Marcus-voiced mock if no key |
+| AI Images | Leonardo.ai REST API | returns `null` if no key |
+| Env loading | `python-dotenv` | reads `apps/api/.env` |
+| Frontend | Plain HTML + vanilla JS | served via `python -m http.server` |
+| Frontend scaffold | Next.js 14, React 18, TypeScript | partial — not the active UI |
 | State persistence | Browser `localStorage` | no database yet |
 | Package manager | pnpm 9 (workspace) | |
-| Python env | `.venv` (Python 3.9 in venv, 3.11 required by pyproject) | |
 
 ---
 
-## Content Data Model
+## Content Types
 
-Every draft flowing through the pipeline carries this shape:
+| Key | Label | What Marcus posts about |
+|---|---|---|
+| `style` | Style & Outfit Advice | What to wear, how to dress with intention |
+| `openers` | Pick-Up Lines & Openers | Confident, natural first moves |
+| `dinner` | Dinner Date Conversation | Topics, flow, what to avoid |
+| `redflags` | Spotting Red Flags | What to watch for, how to respond |
+| `flirting` | Flirting & Confidence | Body language, presence, genuine charm |
+
+---
+
+## Draft Data Model
+
+Every draft flowing through the pipeline:
 
 ```js
 {
-  topic: string,             // e.g. "oversized blazer"
-  platform: string,          // "Instagram" | "TikTok" | "YouTube Shorts"
-  hooks: string[],           // 5 attention-grabbing openers
-  caption: string,           // post caption
-  videoScript: string,       // short-form video script
-  engagementPrompts: string[] // 3 audience questions
+  contentType: string,          // "style" | "openers" | "dinner" | "redflags" | "flirting"
+  contentTypeLabel: string,     // human-readable label
+  scenario: string,             // e.g. "first date at a rooftop bar"
+  platform: string,             // "Instagram" | "TikTok" | "YouTube Shorts"
+  hooks: string[],              // 5 attention-grabbing openers
+  caption: string,              // post caption in Marcus's voice
+  videoScript: string,          // 30–60 second video script
+  engagementPrompts: string[],  // 3 questions for followers
+  imagePrompt: string,          // what gets sent to Leonardo.ai
+  imageUrl: string | null,      // generated image URL (null until generated)
+  generatedByAI: boolean,       // true if Claude was used, false if mock
+  queuedAt: string,             // ISO timestamp
 }
 ```
 
-Scheduled drafts add:
-```js
-{
-  ...draft,
-  status: "approved",
-  publishDate: string        // ISO date from <input type="date">
-}
-```
+Approved drafts add `status: "approved"` and `approvedAt`.
+Scheduled drafts add `publishDate` and `scheduledAt`.
 
 ---
 
 ## localStorage Keys
 
-| Key | Populated by | Consumed by |
+| Key | Written by | Read by |
 |---|---|---|
-| `pendingDrafts` | `script.js` (queue button) | `approval.js` |
-| `approvedDrafts` | `approval.js` (approve action) | `publish.js` |
-| `rejectedDrafts` | `approval.js` (reject action) | not consumed yet |
-| `scheduledDrafts` | `publish.js` (schedule action) | `calendar.js` |
+| `pendingDrafts` | `script.js` (Queue button) | `approval.js` |
+| `approvedDrafts` | `approval.js` (Approve action) | `publish.js` |
+| `rejectedDrafts` | `approval.js` (Reject action) | not displayed yet |
+| `scheduledDrafts` | `publish.js` (Schedule action) | `calendar.js` |
 
 ---
 
@@ -109,27 +139,48 @@ Scheduled drafts add:
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/health` | Returns `{"status": "ok"}` |
-| POST | `/content/generate` | Returns mock draft from topic + platform |
+| `GET` | `/health` | Status + which integrations are active |
+| `GET` | `/character` | Returns Marcus's character config |
+| `POST` | `/content/generate` | Generate draft (Claude or mock fallback) |
+| `POST` | `/image/generate` | Generate image via Leonardo.ai |
 
-### `POST /content/generate`
-
-Request:
-```json
-{ "topic": "string", "platform": "string" }
-```
-
-Response:
+### `GET /health` response
 ```json
 {
-  "hooks": ["string", ...],
-  "caption": "string",
-  "videoScript": "string",
-  "engagementPrompts": ["string", ...]
+  "status": "ok",
+  "character": "Marcus",
+  "claude_enabled": true,
+  "leonardo_enabled": false
 }
 ```
 
-The backend currently uses **template string interpolation** — no LLM is called. The `topic` and `platform` values are injected directly into fixed copy templates.
+### `POST /content/generate`
+Request:
+```json
+{ "contentType": "style", "scenario": "first date at a wine bar", "platform": "Instagram" }
+```
+Response:
+```json
+{
+  "hooks": ["...", "...", "...", "...", "..."],
+  "caption": "...",
+  "videoScript": "...",
+  "engagementPrompts": ["...", "...", "..."],
+  "imagePrompt": "Marcus, a stylish confident man...",
+  "generatedByAI": true
+}
+```
+
+### `POST /image/generate`
+Request:
+```json
+{ "scenario": "first date at a wine bar", "contentType": "style" }
+```
+Response:
+```json
+{ "imageUrl": "https://...", "imagePrompt": "...", "generatedByAI": true }
+```
+Returns `imageUrl: null` if `LEONARDO_API_KEY` is not set.
 
 ---
 
@@ -137,32 +188,41 @@ The backend currently uses **template string interpolation** — no LLM is calle
 
 ```mermaid
 flowchart TD
-    A([Creator opens index.html]) --> B[Enter topic + platform]
+    A([Open index.html]) --> B[Select content type + scenario + platform]
     B --> C[POST /content/generate]
-    C --> D{API responds}
-    D -- success --> E[Display: hooks, caption, script, prompts]
-    D -- error --> F[Show error status]
-    E --> G[Click 'Queue for approval']
-    G --> H[(localStorage: pendingDrafts)]
+    C --> D{Claude available?}
+    D -- yes --> E[Claude generates in Marcus voice]
+    D -- no --> F[Mock content in Marcus voice]
+    E --> G[Display hooks, caption, script, prompts]
+    F --> G
 
-    H --> I([Open approval.html])
-    I --> J[Load pending drafts]
-    J --> K{Review draft card}
-    K -- Edit caption/script --> L[Save edits → update pendingDrafts]
-    L --> K
-    K -- Reject --> M[(localStorage: rejectedDrafts)]
-    K -- Approve --> N[(localStorage: approvedDrafts)]
+    G --> H{Want an image?}
+    H -- yes --> I[POST /image/generate]
+    I --> J{Leonardo key set?}
+    J -- yes --> K[Leonardo generates character image]
+    J -- no --> L[imageUrl = null]
+    K --> M[Show image in studio]
+    L --> M
 
-    N --> O([Open publish.html])
-    O --> P[Load approved drafts]
-    P --> Q[Pick publish date]
-    Q --> R[Click Schedule]
-    R --> S[(localStorage: scheduledDrafts)]
-    S --> S2[Remove from approvedDrafts]
+    M --> N[Click Queue for approval]
+    N --> O[(localStorage: pendingDrafts)]
 
-    S --> T([Open calendar.html])
-    T --> U[Load scheduledDrafts sorted by date]
-    U --> V[Render calendar cards]
+    O --> P([Open approval.html])
+    P --> Q[Load pending drafts with images]
+    Q --> R{Review card}
+    R -- Edit caption/script --> S[Save edits]
+    S --> R
+    R -- Reject --> T[(localStorage: rejectedDrafts)]
+    R -- Approve --> U[(localStorage: approvedDrafts)]
+
+    U --> V([Open publish.html])
+    V --> W[Pick publish date]
+    W --> X[Click Schedule post]
+    X --> Y[(localStorage: scheduledDrafts)]
+    Y --> Z[Remove from approvedDrafts]
+
+    Y --> AA([Open calendar.html])
+    AA --> BB[Posts sorted by date with images]
 ```
 
 ---
@@ -174,35 +234,35 @@ graph LR
     IDX[index.html<br/>Draft Studio]
     APR[approval.html<br/>Approval Queue]
     PUB[publish.html<br/>Publish Dashboard]
-    CAL[calendar.html<br/>Calendar View]
-    APRD[approval-dashboard.html<br/>Landing redirect]
+    CAL[calendar.html<br/>Calendar]
 
-    IDX -- "Open approval queue" --> APR
+    IDX -- "Open queue" --> APR
     APR -- "Publish dashboard" --> PUB
-    APR -- "Back to creator" --> IDX
+    APR -- "Back to studio" --> IDX
     PUB -- "View calendar" --> CAL
-    PUB -- "Back to approval" --> APR
-    PUB -- "Back to creator" --> IDX
+    PUB -- "Approval queue" --> APR
+    PUB -- "Back to studio" --> IDX
     CAL -- "Publish dashboard" --> PUB
-    CAL -- "Back to approval" --> APR
-    CAL -- "Back to creator" --> IDX
-    APRD -- "Open queue button" --> APR
+    CAL -- "Approval queue" --> APR
+    CAL -- "Back to studio" --> IDX
 ```
 
 ---
 
-## State Machine: Draft Lifecycle
+## Draft Lifecycle State Machine
 
 ```mermaid
 stateDiagram-v2
     [*] --> Generated : POST /content/generate
-    Generated --> Pending : "Queue for approval" clicked
-    Pending --> Pending : Edit + Save
-    Pending --> Approved : Approve clicked
-    Pending --> Rejected : Reject clicked
-    Approved --> Scheduled : Schedule with date
-    Scheduled --> [*] : Shown in calendar
-    Rejected --> [*] : Stored (no further action yet)
+    Generated --> ImageAdded : POST /image/generate (optional)
+    Generated --> Pending : Queue for approval
+    ImageAdded --> Pending : Queue for approval
+    Pending --> Pending : Edit caption or script
+    Pending --> Approved : Approve
+    Pending --> Rejected : Reject
+    Approved --> Scheduled : Pick date + Schedule
+    Scheduled --> [*] : Visible in calendar
+    Rejected --> [*] : Stored, no UI yet
 ```
 
 ---
@@ -213,93 +273,127 @@ stateDiagram-v2
 graph TB
     subgraph Backend [FastAPI — apps/api/app/main.py]
         H[GET /health]
-        G[POST /content/generate]
+        CH[GET /character]
+        G[POST /content/generate<br/>Claude or mock]
+        IG[POST /image/generate<br/>Leonardo.ai]
     end
 
     subgraph Studio [Draft Studio — index.html + script.js]
-        F1[Form: topic + platform]
+        F1[Form: contentType + scenario + platform]
         F2[Fetch /content/generate]
-        F3[Display draft sections]
-        F4[Queue to localStorage]
+        F3[Display draft]
+        F4[Fetch /image/generate]
+        F5[Show image]
+        F6[Queue to localStorage]
     end
 
-    subgraph Queue [Approval Queue — approval.html + approval.js]
-        Q1[Load pendingDrafts]
+    subgraph Queue [Approval — approval.html + approval.js]
+        Q1[Load pendingDrafts + images]
         Q2[Inline edit caption/script]
-        Q3[Save edits back]
-        Q4[Approve → move to approvedDrafts]
-        Q5[Reject → move to rejectedDrafts]
+        Q3[Approve → approvedDrafts]
+        Q4[Reject → rejectedDrafts]
     end
 
-    subgraph Publisher [Publish Dashboard — publish.html + publish.js]
-        P1[Load approvedDrafts]
-        P2[Date picker per draft]
+    subgraph Publisher [Publish — publish.html + publish.js]
+        P1[Load approvedDrafts + images]
+        P2[Date picker]
         P3[Schedule → scheduledDrafts]
-        P4[Remove from approvedDrafts]
     end
 
     subgraph Cal [Calendar — calendar.html + calendar.js]
         C1[Load scheduledDrafts]
         C2[Sort by publishDate]
-        C3[Render cards]
+        C3[Render cards with images]
     end
 
     F2 --> G
-    F4 --> Q1
-    Q4 --> P1
+    F4 --> IG
+    F6 --> Q1
+    Q3 --> P1
     P3 --> C1
 ```
 
 ---
 
+## Environment Variables
+
+Stored in `apps/api/.env` (never committed — excluded by `.gitignore`).
+
+| Variable | Required | Where to get it |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | Optional | [console.anthropic.com](https://console.anthropic.com) |
+| `LEONARDO_API_KEY` | Optional | app.leonardo.ai → API Access |
+
+Both keys are optional. The app runs fully on mock content without them. Adding each key upgrades that layer to real AI.
+
+---
+
 ## Running Locally
 
-### 1. Start the API
-
+### 1. Set up environment
 ```bash
 cd apps/api
-source ../../.venv/bin/activate   # or create: python -m venv .venv && pip install -r requirements.txt
-uvicorn app.main:app --reload
-# API runs on http://127.0.0.1:8000
+cp ../../.env.example .env
+# Edit .env and add your API keys
+pip install -r requirements.txt
 ```
 
-### 2. Serve the static HTML frontend
+### 2. Start the API
+```bash
+uvicorn app.main:app --reload
+# Runs on http://127.0.0.1:8000
+```
 
+### 3. Serve the frontend
 ```bash
 cd apps/web
 python -m http.server 3000
 # Open http://localhost:3000/index.html
 ```
 
-### 3. (Optional) Run Next.js scaffold
-
-```bash
-pnpm install
-pnpm --filter web dev
-# Opens http://localhost:3000 — draft generation only, no approval/scheduling
+### 4. Verify
+Click **Check API** in the studio. You should see:
 ```
+API online — ✓ Claude · ✓ Leonardo
+```
+(or `○` for any key not yet set)
 
 ---
 
-## Known Gaps & Planned Enhancements
+## Git Workflow
+
+```bash
+git add .
+git commit -m "your message"
+git push
+```
+
+Remote: `git@github.com:robe723-crypto/Marcus_AI.git`
+Branch: `main`
+
+---
+
+## Known Gaps & Next Steps
 
 | Area | Current State | Next Step |
 |---|---|---|
-| Content generation | Template strings, no LLM | Wire up Anthropic API (`claude-sonnet-4-6`) |
-| Storage | `localStorage` only | PostgreSQL or SQLite backend |
-| Approval | Client-side, browser-only | Server-side queue with user auth |
-| Calendar | Flat list sorted by date | Weekly grid layout with drag-and-drop |
-| Analytics | Static placeholder in Next.js page | Real engagement tracking |
-| Rejected drafts | Written to `rejectedDrafts` key | UI to view/restore rejected items |
-| Next.js parity | Only draft generation | Port approval, scheduling, calendar pages |
-| Platform handling | Cosmetic label only | Platform-specific formatting rules |
-| CORS | `allow_origins=["*"]` | Lock down to specific origins before production |
+| Images | Leonardo.ai integration wired | Train a custom Leonardo model on Marcus's face for character consistency |
+| Storage | `localStorage` only | SQLite or PostgreSQL for persistence across devices |
+| Approval | Client-side only | Server-side queue with user auth |
+| Calendar | Flat list sorted by date | Weekly grid, drag-and-drop rescheduling |
+| Publishing | Manual (user copies content) | Connect to Instagram Graph API / TikTok API |
+| Analytics | Not built | Engagement tracking per post |
+| Rejected drafts | Stored but no UI | Add a rejected drafts view with restore option |
+| Next.js parity | Draft generation only | Port full workflow to Next.js app |
+| CORS | `allow_origins=["*"]` | Lock to specific origins before production |
 
 ---
 
-## Phase 1 Goals (from README)
+## Phase Roadmap
 
-- [x] Generate content drafts from topics
-- [x] Review and approve content in a dashboard
-- [x] Schedule approved posts
-- [ ] Track basic engagement analytics
+- [x] Phase 1 — Content workflow (generate → approve → schedule → calendar)
+- [x] Phase 2 — Marcus persona + Claude/Leonardo.ai integration
+- [ ] Phase 3 — Character image consistency (Leonardo custom model)
+- [ ] Phase 4 — Real social media publishing (Instagram/TikTok APIs)
+- [ ] Phase 5 — Persistent backend storage + user auth
+- [ ] Phase 6 — Analytics dashboard
