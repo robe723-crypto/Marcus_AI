@@ -23,6 +23,11 @@ function imageBlock(draft) {
   return `<img class="draft-image" src="${escapeHtml(draft.imageUrl)}" alt="Marcus post image" />`;
 }
 
+function videoBlock(draft) {
+  if (!draft.videoUrl) return '';
+  return `<video class="draft-video" src="${escapeHtml(draft.videoUrl)}" controls playsinline></video>`;
+}
+
 function loadDrafts() {
   const drafts = getPendingDrafts();
 
@@ -36,6 +41,7 @@ function loadDrafts() {
       (draft, index) => `
         <article class="draft-card" data-index="${index}">
           ${imageBlock(draft)}
+          ${videoBlock(draft)}
           <div class="draft-card-top">
             <div class="badge-row">
               <span class="badge">${escapeHtml(draft.platform)}</span>

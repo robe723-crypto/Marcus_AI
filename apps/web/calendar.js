@@ -24,6 +24,11 @@ function imageBlock(item) {
   return `<img class="draft-image calendar-image" src="${escapeHtml(item.imageUrl)}" alt="Marcus post image" />`;
 }
 
+function videoBlock(item) {
+  if (!item.videoUrl) return '';
+  return `<video class="draft-video calendar-video" src="${escapeHtml(item.videoUrl)}" controls playsinline></video>`;
+}
+
 function loadCalendar() {
   const items = getCalendarItems();
 
@@ -38,6 +43,7 @@ function loadCalendar() {
       (item) => `
         <article class="calendar-card">
           ${imageBlock(item)}
+          ${videoBlock(item)}
           <div class="draft-card-top">
             <span class="badge success-badge">${formatDateLabel(item.publishDate)}</span>
             <div class="badge-row">

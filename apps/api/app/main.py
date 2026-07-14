@@ -3,8 +3,8 @@ import json
 import os
 from typing import List, Optional
 
-from dotenv import load_dotenv
-load_dotenv()
+from dotenv import load_dotenv, find_dotenv
+load_dotenv(find_dotenv())
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -28,6 +28,7 @@ except ImportError:
     HTTPX_AVAILABLE = False
 
 LEONARDO_API_KEY = os.environ.get("LEONARDO_API_KEY", "")
+RUNWAYML_API_KEY = os.environ.get("RUNWAYML_API_KEY", "")
 
 # ---------------------------------------------------------------------------
 # Marcus — character config (edit this to change the persona)
@@ -225,6 +226,38 @@ MOCK_CONTENT = {
 }
 
 
+def build_video_prompt(scenario: str, content_type: str, is_image_to_video: bool = False) -> str:
+    # Motion prompts — used when animating a Leonardo image
+    motion_prompts = {
+        "style": "subtle confident walk, adjusting jacket collar, slow cinematic push-in, soft bokeh background",
+        "openers": "slight head turn toward camera, natural charming smile, relaxed confident posture, gentle eye contact",
+        "dinner": "raising wine glass slowly, leaning forward to speak, candlelight flicker, warm ambient glow",
+        "redflags": "subtle eyebrow raise, scanning the room thoughtfully, composed stillness, slight camera drift",
+        "flirting": "natural laugh, leaning back with confidence, easy relaxed smile, warm environmental light shift",
+    }
+    # Scene prompts — used for text-to-video when no image exists
+    scene_prompts = {
+        "style": "adjusting his outfit confidently, walking through city streets, cinematic slow motion",
+        "openers": "approaching confidently, making eye contact, natural charming smile",
+        "dinner": "seated at an upscale restaurant, engaged in conversation, relaxed and confident",
+        "redflags": "observing thoughtfully, reading the room, composed and self-assured",
+        "flirting": "laughing naturally, relaxed body language, magnetic presence",
+    }
+
+    if is_image_to_video:
+        return (
+            f"{motion_prompts.get(content_type, 'subtle movement, confident presence, cinematic lighting')}. "
+            f"Scene context: {scenario}. "
+            f"Cinematic quality, fashion editorial style, smooth motion, vertical social media format."
+        )
+    return (
+        f"Cinematic short video. Marcus, a confident stylish man in his early 30s, big city energy, sharp dresser. "
+        f"Scene: {scenario}. "
+        f"Action: {scene_prompts.get(content_type, 'walking confidently through city')}. "
+        f"Fashion editorial, cinematic lighting, ultra HD, vertical 9:16 format."
+    )
+
+
 def build_image_prompt(scenario: str, content_type: str) -> str:
     base = (
         f"Marcus, a stylish confident man in his early 30s, big city energy, sharp dresser. "
@@ -282,6 +315,20 @@ class GenerateImageResponse(BaseModel):
     imageUrl: Optional[str]
     imagePrompt: str
     generatedByAI: bool
+    error: Optional[str] = None
+
+
+class GenerateVideoRequest(BaseModel):
+    scenario: str
+    contentType: str
+    imageUrl: Optional[str] = None  # when provided, uses image-to-video
+
+
+class GenerateVideoResponse(BaseModel):
+    videoUrl: Optional[str]
+    videoPrompt: str
+    generatedByAI: bool
+    error: Optional[str] = None
 
 
 # ---------------------------------------------------------------------------
@@ -322,9 +369,10 @@ def _generate_with_claude(content_type: str, scenario: str, platform: str) -> di
     return json.loads(raw.strip())
 
 
-async def _generate_image_with_leonardo(image_prompt: str) -> Optional[str]:
+async def _generate_image_with_leonardo(image_prompt: str) -> tuple[Optional[str], Optional[str]]:
+    """Returns (image_url, error_message)."""
     if not HTTPX_AVAILABLE or not LEONARDO_API_KEY:
-        return None
+        return None, "Leonardo API key not set"
 
     headers = {
         "Authorization": f"Bearer {LEONARDO_API_KEY}",
@@ -332,11 +380,9 @@ async def _generate_image_with_leonardo(image_prompt: str) -> Optional[str]:
     }
     payload = {
         "prompt": image_prompt,
-        "modelId": "b24e16ff-06e3-43eb-8d33-4416c2d75876",  # Leonardo Phoenix
-        "width": 832,
-        "height": 1040,
+        "width": 512,
+        "height": 512,
         "num_images": 1,
-        "guidance_scale": 7,
     }
 
     async with httpx.AsyncClient(timeout=90.0) as client:
@@ -346,9 +392,16 @@ async def _generate_image_with_leonardo(image_prompt: str) -> Optional[str]:
             json=payload,
         )
         if init.status_code != 200:
-            return None
+            return None, f"Leonardo {init.status_code}: {init.text[:300]}"
 
-        generation_id = init.json()["sdGenerationJob"]["generationId"]
+        resp_json = init.json()
+        job = resp_json.get("sdGenerationJob") or resp_json.get("generations_by_pk")
+        if not job:
+            return None, f"Unexpected response: {str(resp_json)[:300]}"
+
+        generation_id = job.get("generationId")
+        if not generation_id:
+            return None, f"No generationId in response: {str(job)[:300]}"
 
         for _ in range(30):
             await asyncio.sleep(3)
@@ -357,14 +410,80 @@ async def _generate_image_with_leonardo(image_prompt: str) -> Optional[str]:
                 headers=headers,
             )
             data = poll.json().get("generations_by_pk", {})
-            if data.get("status") == "COMPLETE":
+            status = data.get("status")
+            if status == "COMPLETE":
                 images = data.get("generated_images", [])
                 if images:
-                    return images[0]["url"]
-            elif data.get("status") == "FAILED":
-                return None
+                    return images[0]["url"], None
+                return None, "Generation complete but no images returned"
+            elif status == "FAILED":
+                return None, "Leonardo generation failed"
 
-    return None
+    return None, "Timed out waiting for image"
+
+
+async def _generate_video_with_runway(
+    video_prompt: str, image_url: Optional[str] = None
+) -> tuple[Optional[str], Optional[str]]:
+    """Returns (video_url, error_message).
+    When image_url is provided, uses image-to-video (animates the Leonardo image).
+    Falls back to text-to-video when no image is available.
+    """
+    if not HTTPX_AVAILABLE or not RUNWAYML_API_KEY:
+        return None, "RUNWAYML_API_KEY not set"
+
+    headers = {
+        "Authorization": f"Bearer {RUNWAYML_API_KEY}",
+        "Content-Type": "application/json",
+        "X-Runway-Version": "2024-11-06",
+    }
+
+    if image_url:
+        # Image-to-video: animate the Leonardo character image
+        endpoint = "https://api.dev.runwayml.com/v1/image_to_video"
+        payload = {
+            "model": "gen4_turbo",
+            "promptImage": image_url,
+            "promptText": video_prompt,
+            "duration": 5,
+            "ratio": "768:1344",
+        }
+    else:
+        # Text-to-video: no image yet, generate from prompt alone
+        endpoint = "https://api.dev.runwayml.com/v1/text_to_video"
+        payload = {
+            "model": "gen4_turbo",
+            "promptText": video_prompt,
+            "duration": 5,
+            "ratio": "768:1344",
+        }
+
+    async with httpx.AsyncClient(timeout=180.0) as client:
+        init = await client.post(endpoint, headers=headers, json=payload)
+        if init.status_code not in (200, 201):
+            return None, f"Runway {init.status_code}: {init.text[:300]}"
+
+        task_id = init.json().get("id")
+        if not task_id:
+            return None, f"No task ID in response: {str(init.json())[:300]}"
+
+        for _ in range(60):
+            await asyncio.sleep(3)
+            poll = await client.get(
+                f"https://api.dev.runwayml.com/v1/tasks/{task_id}",
+                headers=headers,
+            )
+            data = poll.json()
+            status = data.get("status")
+            if status == "SUCCEEDED":
+                outputs = data.get("output", [])
+                if outputs:
+                    return outputs[0], None
+                return None, "Task succeeded but no output returned"
+            elif status == "FAILED":
+                return None, f"Runway task failed: {data.get('failure', 'unknown reason')}"
+
+    return None, "Timed out waiting for video (>3 min)"
 
 
 # ---------------------------------------------------------------------------
@@ -377,6 +496,7 @@ def health_check():
         "character": CHARACTER["name"],
         "claude_enabled": ANTHROPIC_AVAILABLE,
         "leonardo_enabled": bool(LEONARDO_API_KEY and HTTPX_AVAILABLE),
+        "runway_enabled": bool(RUNWAYML_API_KEY and HTTPX_AVAILABLE),
     }
 
 
@@ -418,13 +538,52 @@ def generate_content(payload: GenerateContentRequest):
     )
 
 
+@app.get("/debug/leonardo")
+async def debug_leonardo():
+    """Raw Leonardo API test — remove before production."""
+    if not LEONARDO_API_KEY:
+        return {"error": "No LEONARDO_API_KEY set"}
+    if not HTTPX_AVAILABLE:
+        return {"error": "httpx not installed"}
+    headers = {
+        "Authorization": f"Bearer {LEONARDO_API_KEY}",
+        "Content-Type": "application/json",
+    }
+    payload = {"prompt": "a stylish man in a city", "width": 256, "height": 256, "num_images": 1}
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        resp = await client.post(
+            "https://cloud.leonardo.ai/api/rest/v1/generations",
+            headers=headers,
+            json=payload,
+        )
+        return {"status_code": resp.status_code, "body": resp.json()}
+
+
 @app.post("/image/generate", response_model=GenerateImageResponse)
 async def generate_image(payload: GenerateImageRequest):
     content_type = payload.contentType if payload.contentType in CONTENT_TYPES else "style"
     image_prompt = build_image_prompt(payload.scenario.strip(), content_type)
 
     if not LEONARDO_API_KEY:
-        return GenerateImageResponse(imageUrl=None, imagePrompt=image_prompt, generatedByAI=False)
+        return GenerateImageResponse(imageUrl=None, imagePrompt=image_prompt, generatedByAI=False, error="LEONARDO_API_KEY not set")
 
-    url = await _generate_image_with_leonardo(image_prompt)
-    return GenerateImageResponse(imageUrl=url, imagePrompt=image_prompt, generatedByAI=url is not None)
+    url, error = await _generate_image_with_leonardo(image_prompt)
+    return GenerateImageResponse(imageUrl=url, imagePrompt=image_prompt, generatedByAI=url is not None, error=error)
+
+
+@app.post("/video/generate", response_model=GenerateVideoResponse)
+async def generate_video(payload: GenerateVideoRequest):
+    content_type = payload.contentType if payload.contentType in CONTENT_TYPES else "style"
+    image_url = payload.imageUrl or None
+    video_prompt = build_video_prompt(payload.scenario.strip(), content_type, is_image_to_video=bool(image_url))
+
+    if not RUNWAYML_API_KEY:
+        return GenerateVideoResponse(
+            videoUrl=None,
+            videoPrompt=video_prompt,
+            generatedByAI=False,
+            error="Add RUNWAYML_API_KEY to .env — sign up free at runwayml.com",
+        )
+
+    url, error = await _generate_video_with_runway(video_prompt, image_url=image_url)
+    return GenerateVideoResponse(videoUrl=url, videoPrompt=video_prompt, generatedByAI=url is not None, error=error)

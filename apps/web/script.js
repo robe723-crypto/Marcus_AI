@@ -17,6 +17,10 @@ const generatedImage = document.getElementById('generatedImage');
 const imagePlaceholder = document.getElementById('imagePlaceholder');
 const imageStatus = document.getElementById('imageStatus');
 const aiBadge = document.getElementById('aiBadge');
+const generateVideoBtn = document.getElementById('generateVideoBtn');
+const generatedVideo = document.getElementById('generatedVideo');
+const videoZone = document.getElementById('videoZone');
+const videoStatus = document.getElementById('videoStatus');
 
 let currentDraft = null;
 
@@ -75,6 +79,7 @@ form.addEventListener('submit', async (event) => {
       engagementPrompts: data.engagementPrompts,
       imagePrompt: data.imagePrompt,
       imageUrl: null,
+      videoUrl: null,
       generatedByAI: data.generatedByAI,
     };
 
@@ -88,6 +93,8 @@ form.addEventListener('submit', async (event) => {
     generatedImage.classList.add('hidden');
     imagePlaceholder.classList.remove('hidden');
     imageStatus.textContent = '';
+    videoZone.classList.add('hidden');
+    videoStatus.textContent = '';
 
     results.classList.remove('hidden');
     showStatus('Draft ready. Generate an image or queue it for approval.');
@@ -122,14 +129,62 @@ generateImageBtn.addEventListener('click', async () => {
       generatedImage.src = data.imageUrl;
       generatedImage.classList.remove('hidden');
       imagePlaceholder.classList.add('hidden');
-      imageStatus.textContent = 'Image ready.';
+      imageStatus.textContent = 'Image ready. Now click "Animate image → video" to bring it to life.';
+      updateVideoBtn();
     } else {
-      imageStatus.textContent = 'Add LEONARDO_API_KEY to .env to generate images.';
+      imageStatus.textContent = data.error || 'Image generation failed.';
     }
   } catch {
     imageStatus.textContent = 'Image generation failed.';
   } finally {
     generateImageBtn.disabled = false;
+  }
+});
+
+function updateVideoBtn() {
+  if (!generateVideoBtn) return;
+  generateVideoBtn.textContent = currentDraft?.imageUrl
+    ? 'Animate image → video'
+    : 'Generate video';
+}
+
+generateVideoBtn.addEventListener('click', async () => {
+  if (!currentDraft) {
+    showStatus('Generate a draft first.', true);
+    return;
+  }
+
+  const hasImage = Boolean(currentDraft.imageUrl);
+  videoStatus.textContent = hasImage
+    ? 'Animating your Leonardo image — this takes 30–60 seconds...'
+    : 'Generating video — this takes 30–60 seconds...';
+  videoZone.classList.remove('hidden');
+  generateVideoBtn.disabled = true;
+
+  try {
+    const response = await fetch(`${API_URL}/video/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        scenario: currentDraft.scenario,
+        contentType: currentDraft.contentType,
+        imageUrl: currentDraft.imageUrl || null,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (data.videoUrl) {
+      currentDraft.videoUrl = data.videoUrl;
+      generatedVideo.src = data.videoUrl;
+      videoStatus.textContent = 'Video ready.';
+    } else {
+      videoStatus.textContent = data.error || 'Video generation failed.';
+    }
+  } catch {
+    videoStatus.textContent = 'Could not reach the API.';
+  } finally {
+    generateVideoBtn.disabled = false;
   }
 });
 
